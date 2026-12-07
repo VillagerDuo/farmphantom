@@ -7,11 +7,12 @@ namespace FarmPhantom;
 /// <summary>Çalışan tek bir idle sürecini (tek oyun) temsil eder.</summary>
 internal sealed class IdleSession
 {
-    public IdleSession(uint appId, string name, Process process)
+    public IdleSession(uint appId, string name, Process process, bool runUntilStopped)
     {
         AppId = appId;
         Name = name;
         Process = process;
+        RunUntilStopped = runUntilStopped;
         StartedUtc = DateTime.UtcNow;
         LastDropUtc = StartedUtc;
     }
@@ -19,6 +20,7 @@ internal sealed class IdleSession
     public uint AppId { get; }
     public string Name { get; }
     public Process Process { get; }
+    public bool RunUntilStopped { get; }
     public DateTime StartedUtc { get; }
     public DateTime LastDropUtc { get; set; }
     public int DropCount { get; set; }
@@ -50,7 +52,12 @@ internal sealed class IdleManager
 
     public IdleSession? Get(uint appId) => _sessions.GetValueOrDefault(appId);
 
-    public bool TryStart(uint appId, string name, out IdleSession? session, out string error)
+    public bool TryStart(
+        uint appId,
+        string name,
+        out IdleSession? session,
+        out string error,
+        bool runUntilStopped = false)
     {
         session = null;
         error = string.Empty;
@@ -76,7 +83,7 @@ internal sealed class IdleManager
                 return false;
             }
 
-            var created = new IdleSession(appId, name, process);
+            var created = new IdleSession(appId, name, process, runUntilStopped);
             _sessions[appId] = created;
             process.ErrorDataReceived += (_, args) =>
             {

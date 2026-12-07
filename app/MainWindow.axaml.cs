@@ -530,10 +530,10 @@ public sealed partial class MainWindow : Window
     /// <summary>Çalışan en eski oyunu bitmiş sayıp durdurur; sıradaki oyun yerine geçer.</summary>
     private void NextQueueButton_Click(object? sender, RoutedEventArgs e)
     {
-        var oldest = _idleManager.Sessions.FirstOrDefault(session => !session.Stopping);
+        var oldest = _idleManager.Sessions.FirstOrDefault(session => !session.Stopping && !session.RunUntilStopped);
         if (oldest is null)
         {
-            IdleStatus.Text = LocalizationService.Instance.Translate("queue.noRunningGame");
+            IdleStatus.Text = LocalizationService.Instance.Translate("queue.noQueueGameRunning");
             return;
         }
 
@@ -585,7 +585,11 @@ public sealed partial class MainWindow : Window
     private void ClearQueueButton_Click(object? sender, RoutedEventArgs e)
     {
         _queueRunning = false;
-        _idleManager.StopAll();
+        foreach (var session in _idleManager.Sessions.Where(session => !session.RunUntilStopped))
+        {
+            _idleManager.Stop(session.AppId);
+        }
+
         _idleQueue.Clear();
         UpdateQueueControls();
         IdleStatus.Text = LocalizationService.Instance.Translate("queue.cleared");
@@ -645,7 +649,7 @@ public sealed partial class MainWindow : Window
         StartIdle(appId, name);
     }
 
-    private bool StartIdle(uint appId, string gameName)
+    private bool StartIdle(uint appId, string gameName, bool runUntilStopped = false)
     {
         UpdateSteamStatus();
 
@@ -665,7 +669,8 @@ public sealed partial class MainWindow : Window
             return false;
         }
 
-        if (!_idleManager.TryStart(appId, gameName, out var session, out var error) || session is null)
+        if (!_idleManager.TryStart(appId, gameName, out var session, out var error, runUntilStopped)
+            || session is null)
         {
             IdleStatus.Text = error;
             AppLog.Warn($"Idle başlatılamadı: {gameName} ({appId}): {error}");

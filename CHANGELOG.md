@@ -1,5 +1,15 @@
 # Changelog
 
+## v12
+
+**Türkçe**
+
+- Oyun Süresi sekmesinden başlatılan oyunlar, kart düşüşleri bitince otomatik durmaz.
+
+**English**
+
+- Games started from the Playtime page no longer stop automatically when card drops are exhausted.
+
 ## v11
 
 **Türkçe**

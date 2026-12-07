@@ -61,7 +61,7 @@ public sealed partial class MainWindow
 
         foreach (var game in games)
         {
-            StartIdle(game.AppId, game.Name);
+            StartIdle(game.AppId, game.Name, runUntilStopped: true);
         }
 
         RefreshPlaytimePage();

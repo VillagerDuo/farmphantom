@@ -325,14 +325,14 @@ public sealed partial class MainWindow
             {
                 current.Remaining = count;
                 UpdateRemainingCards(current.AppId, count);
-                if (count == 0)
+                if (count == 0 && !current.RunUntilStopped)
                 {
                     FinishSession(current, "rozet sayfasına göre kalan kart düşüşü yok");
                     continue;
                 }
             }
 
-            if (DateTime.UtcNow - current.LastDropUtc >= timeout)
+            if (!current.RunUntilStopped && DateTime.UtcNow - current.LastDropUtc >= timeout)
             {
                 FinishSession(current, $"{timeout.TotalMinutes:0} dakikadır yeni kart gelmedi; kartların bittiği varsayıldı");
             }
