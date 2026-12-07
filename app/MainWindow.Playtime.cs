@@ -14,7 +14,7 @@ public sealed partial class MainWindow
 
         var searchText = PlaytimeSearchTextBox.Text?.Trim();
         var runningIds = _idleManager.Sessions.Select(session => session.AppId).ToHashSet();
-        var games = _ownedGames
+        var games = _playtimeGames
             .Where(game => !_blacklistedAppIds.Contains(game.AppId) && !runningIds.Contains(game.AppId))
             .Where(game => string.IsNullOrEmpty(searchText)
                 || game.Name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
@@ -24,7 +24,7 @@ public sealed partial class MainWindow
 
         PlaytimeGamesListBox.ItemsSource = games;
         PlaytimeActiveGamesListBox.ItemsSource = _idleManager.Sessions;
-        PlaytimeGamesSummaryText.Text = _ownedGames.Count == 0
+        PlaytimeGamesSummaryText.Text = _playtimeGames.Count == 0
             ? LocalizationService.Instance.Translate("playtime.loadPrompt")
             : LocalizationService.Instance.Format("playtime.gamesSummary", games.Length);
         PlaytimeActiveSummaryText.Text = LocalizationService.Instance.Format(

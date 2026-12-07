@@ -20,6 +20,7 @@ public sealed partial class MainWindow : Window
     private static partial Regex AppIdPattern();
 
     private readonly SteamInventoryClient _steamInventoryClient = new();
+    private readonly SteamOwnedGameClient _steamOwnedGameClient = new();
     private readonly GameBlacklistStore _gameBlacklistStore = new();
     private readonly HashSet<uint> _blacklistedAppIds = [];
     private readonly HashSet<uint> _installedAppIds = [];
@@ -29,6 +30,7 @@ public sealed partial class MainWindow : Window
     private CancellationTokenSource? _inventoryCancellation;
     private IReadOnlyList<SteamInventoryCard> _tradingCards = [];
     private IReadOnlyList<SteamGame> _ownedGames = [];
+    private IReadOnlyList<SteamGame> _playtimeGames = [];
     private bool _queueRunning;
     private bool _isUiInitialized;
 

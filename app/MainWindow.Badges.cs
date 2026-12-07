@@ -53,31 +53,90 @@ public sealed partial class MainWindow
 
         try
         {
-            var badgeGames = await _badgeClient.GetBadgeGamesAsync(
-                session,
-                page => IdleStatus.Text = LocalizationService.Instance.Format("badges.pageLoading", page),
-                ct);
-
             string? installScanNote = null;
+            IReadOnlyList<SteamGame> installedGames = [];
             _installedAppIds.Clear();
             try
             {
-                _installedAppIds.UnionWith(SteamLibraryScanner.FindInstalledGames().Select(game => game.AppId));
+                installedGames = SteamLibraryScanner.FindInstalledGames();
+                _installedAppIds.UnionWith(installedGames.Select(game => game.AppId));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
             {
-                installScanNote = "kurulu oyun durumu belirlenemedi";
+                installScanNote = LocalizationService.Instance.Translate("playtime.installedScanFailed");
+            }
+
+            SteamOwnedGamesResult? accountGames = null;
+            string? accountGamesError = null;
+            try
+            {
+                IdleStatus.Text = LocalizationService.Instance.Translate("playtime.loadingOwnedGames");
+                accountGames = await _steamOwnedGameClient.GetOwnedGamesAsync(session, ct);
+            }
+            catch (InvalidDataException ex)
+            {
+                accountGamesError = ex.Message;
+            }
+            catch (HttpRequestException ex)
+            {
+                accountGamesError = ex.Message;
+            }
+            catch (System.Text.Json.JsonException ex)
+            {
+                accountGamesError = ex.Message;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                IdleStatus.Text = LocalizationService.Instance.Translate("badges.cancelled");
+                return;
+            }
+            catch (OperationCanceledException)
+            {
+                accountGamesError = LocalizationService.Instance.Translate("common.steamTimeout");
+            }
+
+            IReadOnlyList<BadgeGame> badgeGames = [];
+            string? badgeGamesError = null;
+            try
+            {
+                badgeGames = await _badgeClient.GetBadgeGamesAsync(
+                    session,
+                    page => IdleStatus.Text = LocalizationService.Instance.Format("badges.pageLoading", page),
+                    ct);
+            }
+            catch (InvalidDataException ex)
+            {
+                badgeGamesError = ex.Message;
+            }
+            catch (HttpRequestException ex)
+            {
+                badgeGamesError = ex.Message;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                IdleStatus.Text = LocalizationService.Instance.Translate("badges.cancelled");
+                return;
+            }
+            catch (OperationCanceledException)
+            {
+                badgeGamesError = LocalizationService.Instance.Translate("common.steamTimeout");
             }
 
             _blacklistedAppIds.UnionWith(LoadBlacklistSafely());
-            _ownedGames = badgeGames
-                .Select(game => new SteamGame(
-                    game.AppId,
-                    game.Name,
-                    _blacklistedAppIds.Contains(game.AppId),
-                    _installedAppIds.Contains(game.AppId),
-                    game.Remaining))
-                .ToArray();
+            if (badgeGamesError is null)
+            {
+                _ownedGames = badgeGames
+                    .Select(game => new SteamGame(
+                        game.AppId,
+                        game.Name,
+                        _blacklistedAppIds.Contains(game.AppId),
+                        _installedAppIds.Contains(game.AppId),
+                        game.Remaining))
+                    .ToArray();
+            }
+
+            var playtimeSource = accountGames?.Games ?? _playtimeGames;
+            _playtimeGames = MergePlaytimeGames(playtimeSource, installedGames, _ownedGames);
 
             GameSortComboBox.SelectedIndex = 4;
             RefreshGamesDisplay();
@@ -86,13 +145,41 @@ public sealed partial class MainWindow
 
             var withCards = badgeGames.Count(game => game.Remaining is > 0);
             var remainingTotal = badgeGames.Sum(game => game.Remaining ?? 0);
-            IdleStatus.Text = LocalizationService.Instance.Format("badges.summary", badgeGames.Count, withCards, remainingTotal);
-            if (installScanNote is not null)
+            var statusMessages = new List<string>();
+            if (accountGames is not null)
             {
-                IdleStatus.Text += $" ({installScanNote}.)";
+                statusMessages.Add(LocalizationService.Instance.Format("playtime.ownedGamesLoaded", accountGames.Games.Count));
+                var mergedNames = _playtimeGames.ToDictionary(game => game.AppId, game => game.Name);
+                var unnamedGames = accountGames.Games.Count(game =>
+                    mergedNames.TryGetValue(game.AppId, out var name) && name == $"Steam App {game.AppId}");
+                if (unnamedGames > 0)
+                {
+                    statusMessages.Add(LocalizationService.Instance.Format("playtime.unnamedGames", unnamedGames));
+                }
             }
 
-            if (AutoQueueCheckBox.IsChecked == true)
+            if (accountGamesError is not null)
+            {
+                statusMessages.Add(LocalizationService.Instance.Format("playtime.ownedGamesLoadFailed", accountGamesError));
+            }
+
+            if (badgeGamesError is null)
+            {
+                statusMessages.Add(LocalizationService.Instance.Format("badges.summary", badgeGames.Count, withCards, remainingTotal));
+            }
+            else
+            {
+                statusMessages.Add(LocalizationService.Instance.Format("badges.fetchFailed", badgeGamesError));
+            }
+
+            if (installScanNote is not null)
+            {
+                statusMessages.Add(installScanNote);
+            }
+
+            IdleStatus.Text = string.Join(" ", statusMessages);
+
+            if (badgeGamesError is null && AutoQueueCheckBox.IsChecked == true)
             {
                 var queuedCount = QueueGamesWithRemainingCards(removeFinished: true, out var removedCount, out _);
                 var removedText = removedCount > 0 ? $", {removedCount} bitmiş oyun sıradan çıkarıldı" : string.Empty;
@@ -106,27 +193,45 @@ public sealed partial class MainWindow
                 }
             }
         }
-        catch (InvalidDataException ex)
-        {
-            IdleStatus.Text = ex.Message;
-        }
-        catch (HttpRequestException ex)
-        {
-            IdleStatus.Text = LocalizationService.Instance.Format("badges.fetchFailed", ex.Message);
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested)
-        {
-            IdleStatus.Text = LocalizationService.Instance.Translate("badges.cancelled");
-        }
-        catch (OperationCanceledException)
-        {
-            IdleStatus.Text = LocalizationService.Instance.Translate("common.steamTimeout");
-        }
         finally
         {
             LoadBadgeGamesButton.IsEnabled = true;
             PlaytimeLoadGamesButton.IsEnabled = true;
         }
+    }
+
+    private IReadOnlyList<SteamGame> MergePlaytimeGames(
+        IEnumerable<SteamGame> accountGames,
+        IEnumerable<SteamGame> installedGames,
+        IEnumerable<SteamGame> badgeGames)
+    {
+        var games = new Dictionary<uint, SteamGame>();
+        foreach (var game in accountGames.Concat(installedGames).Concat(badgeGames))
+        {
+            if (games.TryGetValue(game.AppId, out var existing))
+            {
+                var name = existing.Name == $"Steam App {game.AppId}" ? game.Name : existing.Name;
+                games[game.AppId] = new SteamGame(
+                    game.AppId,
+                    name,
+                    _blacklistedAppIds.Contains(game.AppId),
+                    existing.IsInstalled || game.IsInstalled || _installedAppIds.Contains(game.AppId),
+                    game.RemainingCards ?? existing.RemainingCards);
+            }
+            else
+            {
+                games.Add(game.AppId, game with
+                {
+                    IsBlacklisted = _blacklistedAppIds.Contains(game.AppId),
+                    IsInstalled = game.IsInstalled || _installedAppIds.Contains(game.AppId)
+                });
+            }
+        }
+
+        return games.Values
+            .OrderBy(game => game.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ThenBy(game => game.AppId)
+            .ToArray();
     }
 
     private IEnumerable<uint> LoadBlacklistSafely()

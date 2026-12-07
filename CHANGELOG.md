@@ -1,5 +1,17 @@
 # Changelog
 
+## v13
+
+**Türkçe**
+
+- Oyun Süresi listesi artık kartı olmayan ve kurulu olmayanlar dahil Steam hesabındaki tüm oyunları yükler.
+- Tam kütüphane alınamazsa kartlı ve kurulu oyunlar yine gösterilir; adı çözümlenemeyen oyunlar App ID ile listelenir.
+
+**English**
+
+- The Playtime list now loads every game owned by the Steam account, including games without card drops and uninstalled games.
+- Badge and installed games remain available if the full library cannot be fetched; unresolved names are listed by App ID.
+
 ## v12
 
 **Türkçe**
