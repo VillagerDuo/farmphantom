@@ -48,6 +48,7 @@ public sealed partial class MainWindow
         var ct = _badgeGamesCancellation.Token;
 
         LoadBadgeGamesButton.IsEnabled = false;
+        PlaytimeLoadGamesButton.IsEnabled = false;
         IdleStatus.Text = LocalizationService.Instance.Translate("badges.loading");
 
         try
@@ -80,6 +81,7 @@ public sealed partial class MainWindow
 
             GameSortComboBox.SelectedIndex = 4;
             RefreshGamesDisplay();
+            RefreshPlaytimePage();
             UpdateSteamStatus();
 
             var withCards = badgeGames.Count(game => game.Remaining is > 0);
@@ -123,6 +125,7 @@ public sealed partial class MainWindow
         finally
         {
             LoadBadgeGamesButton.IsEnabled = true;
+            PlaytimeLoadGamesButton.IsEnabled = true;
         }
     }
 

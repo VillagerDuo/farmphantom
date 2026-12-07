@@ -603,6 +603,7 @@ public sealed partial class MainWindow : Window
         QueueSummaryText.Text = _queueRunning
             ? LocalizationService.Instance.Format("queue.runningSummary", _idleManager.Count, waiting)
             : LocalizationService.Instance.Format("queue.countSummary", _idleQueue.Count);
+        RefreshPlaytimePage();
     }
 
     // ---- Idle başlatma ve durdurma ----

@@ -65,6 +65,7 @@
           <TextBlock Text="{local:Loc Key=nav.section}" Classes="hint" Margin="12,8,0,8" FontSize="9" />
           <Button x:Name="NavOverviewButton" Classes="nav active" Tag="overview" Click="NavButton_Click" Content="{local:Loc Key=nav.overview}" />
           <Button x:Name="NavGamesButton" Classes="nav" Tag="games" Click="NavButton_Click" Content="{local:Loc Key=nav.games}" />
+          <Button x:Name="NavPlaytimeButton" Classes="nav" Tag="playtime" Click="NavButton_Click" Content="{local:Loc Key=nav.playtime}" />
           <Button x:Name="NavCardCatalogButton" Classes="nav" Tag="cardCatalog" Click="NavButton_Click" Content="{local:Loc Key=nav.cardCatalog}" />
           <Button x:Name="NavDropsButton" Classes="nav" Tag="drops" Click="NavButton_Click" Content="{local:Loc Key=nav.drops}" />
           <Button x:Name="NavSalesButton" Classes="nav" Tag="sales" Click="NavButton_Click" Content="{local:Loc Key=nav.sales}" />
@@ -376,6 +377,86 @@
               </Grid>
             </Grid>
           </Border>
+        </Grid>
+
+        <!-- OYUN SÜRESİ -->
+        <Grid x:Name="PlaytimePage" IsVisible="False" Margin="22,16,22,20" RowDefinitions="Auto,*" RowSpacing="16">
+          <Border Grid.Row="0" Classes="card" Padding="16">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+              <StackPanel Spacing="6">
+                <TextBlock Text="{local:Loc Key=playtime.title}" Classes="h1" />
+                <TextBlock Text="{local:Loc Key=playtime.description}" Classes="hint" TextWrapping="Wrap" />
+                <TextBlock Text="{local:Loc Key=playtime.warning}" Classes="warn" TextWrapping="Wrap" />
+              </StackPanel>
+              <Button x:Name="PlaytimeLoadGamesButton" Grid.Column="1" Content="{local:Loc Key=playtime.loadGames}"
+                      Classes="primary" Click="PlaytimeLoadGamesButton_Click" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+
+          <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="16">
+            <Border Grid.Column="0" Classes="card">
+              <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+                <StackPanel Spacing="3">
+                  <TextBlock Text="{local:Loc Key=playtime.availableGames}" Classes="h2" />
+                  <TextBlock x:Name="PlaytimeGamesSummaryText" Text="{local:Loc Key=playtime.loadPrompt}" Classes="hint" />
+                </StackPanel>
+                <TextBox x:Name="PlaytimeSearchTextBox" Grid.Row="1" PlaceholderText="{local:Loc Key=playtime.search}"
+                         TextChanged="PlaytimeSearchTextBox_TextChanged" />
+                <ListBox x:Name="PlaytimeGamesListBox" Grid.Row="2" SelectionMode="Multiple"
+                         SelectionChanged="PlaytimeGamesListBox_SelectionChanged">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="local:SteamGame">
+                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <Border Width="100" Height="48" CornerRadius="7" ClipToBounds="True"
+                                Background="{DynamicResource RaisedBrush}">
+                          <local:RemoteImage Url="{Binding HeaderUrl}" FallbackUrl="{Binding HeaderFallbackUrl}"
+                                             DecodeWidth="200" Stretch="UniformToFill" />
+                        </Border>
+                        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" Classes="body" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding AppId, StringFormat='App ID {0}'}" Classes="hint" />
+                        </StackPanel>
+                        <Border Grid.Column="2" Classes="badge" Background="#10332A" IsVisible="{Binding IsInstalled}">
+                          <TextBlock Text="{local:Loc Key=games.installed}" FontSize="11" Foreground="{DynamicResource MintBrush}" />
+                        </Border>
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <Button x:Name="StartPlaytimeButton" Grid.Row="3" Content="{local:Loc Key=playtime.startSelected}"
+                        Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Click="StartPlaytimeButton_Click" IsEnabled="False" />
+              </Grid>
+            </Border>
+
+            <Border Grid.Column="1" Classes="card">
+              <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12">
+                <StackPanel Spacing="3">
+                  <TextBlock Text="{local:Loc Key=playtime.runningGames}" Classes="h2" />
+                  <TextBlock x:Name="PlaytimeActiveSummaryText" Text="{local:Loc Key=playtime.activeSummary}" Classes="hint" />
+                </StackPanel>
+                <ListBox x:Name="PlaytimeActiveGamesListBox" Grid.Row="1" SelectionMode="Multiple"
+                         SelectionChanged="PlaytimeActiveGamesListBox_SelectionChanged">
+                  <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="local:IdleSession">
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <StackPanel Spacing="3" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" Classes="body" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Text="{Binding AppId, StringFormat='App ID {0}'}" Classes="hint" />
+                        </StackPanel>
+                        <Border Grid.Column="1" Classes="badge" Background="#10332A">
+                          <TextBlock Text="{local:Loc Key=playtime.running}" FontSize="11" Foreground="{DynamicResource MintBrush}" />
+                        </Border>
+                      </Grid>
+                    </DataTemplate>
+                  </ListBox.ItemTemplate>
+                </ListBox>
+                <Button x:Name="StopSelectedPlaytimeButton" Grid.Row="2" Content="{local:Loc Key=playtime.stopSelected}"
+                        Classes="danger" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Click="StopSelectedPlaytimeButton_Click" IsEnabled="False" />
+              </Grid>
+            </Border>
+          </Grid>
         </Grid>
 
         <!-- KART TAKİBİ -->

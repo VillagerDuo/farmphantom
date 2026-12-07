@@ -1,5 +1,17 @@
 # Changelog
 
+## v11
+
+**Türkçe**
+
+- Oyun süresini artırmak için ayrı bir sayfa eklendi. Steam'den getirilen oyunlar seçilip başlatılabilir; çalışan oyunlar bu sayfadan durdurulabilir.
+- Steam kullanım koşulları ve hesap kısıtlaması uyarısı arayüzde gösterilir.
+
+**English**
+
+- Added a dedicated playtime page. Games loaded from Steam can be selected and started; running games can be stopped from this page.
+- The UI displays a reminder about Steam terms and possible account restrictions.
+
 ## v10
 
 **Türkçe**

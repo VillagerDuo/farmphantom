@@ -23,6 +23,7 @@ public sealed partial class MainWindow
         PageTitleText.Text = page switch
         {
             "games" => LocalizationService.Instance.Translate("page.games"),
+            "playtime" => LocalizationService.Instance.Translate("page.playtime"),
             "cardCatalog" => LocalizationService.Instance.Translate("page.cardCatalog"),
             "drops" => LocalizationService.Instance.Translate("page.drops"),
             "sales" => LocalizationService.Instance.Translate("page.sales"),
@@ -32,6 +33,7 @@ public sealed partial class MainWindow
 
         OverviewPage.IsVisible = page == "overview";
         GamesPage.IsVisible = page == "games";
+        PlaytimePage.IsVisible = page == "playtime";
         CardCatalogPage.IsVisible = page == "cardCatalog";
         DropsPage.IsVisible = page == "drops";
         SalesPage.IsVisible = page == "sales";
@@ -39,6 +41,7 @@ public sealed partial class MainWindow
 
         SetActive(NavOverviewButton, page == "overview");
         SetActive(NavGamesButton, page == "games");
+        SetActive(NavPlaytimeButton, page == "playtime");
         SetActive(NavCardCatalogButton, page == "cardCatalog");
         SetActive(NavDropsButton, page == "drops");
         SetActive(NavSalesButton, page == "sales");
@@ -57,6 +60,11 @@ public sealed partial class MainWindow
         if (page == "cardCatalog")
         {
             _ = LoadCardCatalogAsync(forceRefresh: false);
+        }
+
+        if (page == "playtime")
+        {
+            RefreshPlaytimePage();
         }
     }
 
