@@ -1,5 +1,17 @@
 # Changelog
 
+## v14
+
+**Türkçe**
+
+- Oyun Süresi oyun seçimi artık tıklamayla çoklu seçim yapabiliyor; seçim arama filtreleri arasında korunuyor.
+- Görünen oyunları topluca seçme, seçimi temizleme ve seçili oyun sayısını görme eklendi.
+
+**English**
+
+- Playtime games can now be multi-selected with simple clicks, and selections persist while filtering.
+- Added select-visible, clear-selection, and selected-game count controls.
+
 ## v13
 
 **Türkçe**

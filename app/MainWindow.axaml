@@ -395,14 +395,24 @@
 
           <Grid Grid.Row="1" ColumnDefinitions="*,*" ColumnSpacing="16">
             <Border Grid.Column="0" Classes="card">
-              <Grid RowDefinitions="Auto,Auto,*,Auto" RowSpacing="12">
+              <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="12">
                 <StackPanel Spacing="3">
                   <TextBlock Text="{local:Loc Key=playtime.availableGames}" Classes="h2" />
                   <TextBlock x:Name="PlaytimeGamesSummaryText" Text="{local:Loc Key=playtime.loadPrompt}" Classes="hint" />
                 </StackPanel>
                 <TextBox x:Name="PlaytimeSearchTextBox" Grid.Row="1" PlaceholderText="{local:Loc Key=playtime.search}"
                          TextChanged="PlaytimeSearchTextBox_TextChanged" />
-                <ListBox x:Name="PlaytimeGamesListBox" Grid.Row="2" SelectionMode="Multiple"
+                <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                  <TextBlock x:Name="PlaytimeSelectionSummaryText" Text="{local:Loc Key=playtime.selectedCount}"
+                             Classes="hint" VerticalAlignment="Center" />
+                  <Button x:Name="PlaytimeSelectVisibleButton" Grid.Column="1"
+                          Content="{local:Loc Key=playtime.selectVisible}" Click="PlaytimeSelectVisibleButton_Click"
+                          IsEnabled="False" />
+                  <Button x:Name="PlaytimeClearSelectionButton" Grid.Column="2"
+                          Content="{local:Loc Key=playtime.clearSelection}" Click="PlaytimeClearSelectionButton_Click"
+                          IsEnabled="False" />
+                </Grid>
+                <ListBox x:Name="PlaytimeGamesListBox" Grid.Row="3" SelectionMode="Toggle"
                          SelectionChanged="PlaytimeGamesListBox_SelectionChanged">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="local:SteamGame">
@@ -423,7 +433,7 @@
                     </DataTemplate>
                   </ListBox.ItemTemplate>
                 </ListBox>
-                <Button x:Name="StartPlaytimeButton" Grid.Row="3" Content="{local:Loc Key=playtime.startSelected}"
+                <Button x:Name="StartPlaytimeButton" Grid.Row="4" Content="{local:Loc Key=playtime.startSelected}"
                         Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
                         Click="StartPlaytimeButton_Click" IsEnabled="False" />
               </Grid>
@@ -435,7 +445,7 @@
                   <TextBlock Text="{local:Loc Key=playtime.runningGames}" Classes="h2" />
                   <TextBlock x:Name="PlaytimeActiveSummaryText" Text="{local:Loc Key=playtime.activeSummary}" Classes="hint" />
                 </StackPanel>
-                <ListBox x:Name="PlaytimeActiveGamesListBox" Grid.Row="1" SelectionMode="Multiple"
+                <ListBox x:Name="PlaytimeActiveGamesListBox" Grid.Row="1" SelectionMode="Toggle"
                          SelectionChanged="PlaytimeActiveGamesListBox_SelectionChanged">
                   <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="local:IdleSession">
