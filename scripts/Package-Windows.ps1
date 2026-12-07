@@ -61,6 +61,10 @@ try {
     & dotnet publish $projectFile -c Release -r $RuntimeIdentifier --self-contained true -o $publishDirectory
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish başarısız oldu (kod $LASTEXITCODE)." }
 
+    if ($IncludeLicensedSteamworksRuntime) {
+        Copy-Item -LiteralPath $steamworksRuntimePath -Destination (Join-Path $publishDirectory "steam_api64.dll") -Force
+    }
+
     if ($IncludeLicensedSteamworksRuntime -and -not (Test-Path -LiteralPath (Join-Path $publishDirectory "steam_api64.dll"))) {
         throw "The licensed steam_api64.dll was not copied to the publish directory."
     }
