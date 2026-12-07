@@ -123,20 +123,17 @@ public sealed partial class MainWindow
             }
 
             _blacklistedAppIds.UnionWith(LoadBlacklistSafely());
-            if (badgeGamesError is null)
-            {
-                _ownedGames = badgeGames
-                    .Select(game => new SteamGame(
-                        game.AppId,
-                        game.Name,
-                        _blacklistedAppIds.Contains(game.AppId),
-                        _installedAppIds.Contains(game.AppId),
-                        game.Remaining))
-                    .ToArray();
-            }
-
-            var playtimeSource = accountGames?.Games ?? _playtimeGames;
-            _playtimeGames = MergePlaytimeGames(playtimeSource, installedGames, _ownedGames);
+            IEnumerable<SteamGame> badgeGameModels = badgeGamesError is null
+                ? badgeGames.Select(game => new SteamGame(
+                    game.AppId,
+                    game.Name,
+                    _blacklistedAppIds.Contains(game.AppId),
+                    _installedAppIds.Contains(game.AppId),
+                    game.Remaining))
+                : _ownedGames;
+            var accountGameModels = accountGames?.Games ?? _ownedGames;
+            _ownedGames = MergePlaytimeGames(accountGameModels, installedGames, badgeGameModels);
+            _playtimeGames = _ownedGames;
 
             GameSortComboBox.SelectedIndex = 4;
             RefreshGamesDisplay();
@@ -181,9 +178,8 @@ public sealed partial class MainWindow
 
             if (badgeGamesError is null && AutoQueueCheckBox.IsChecked == true)
             {
-                var queuedCount = QueueGamesWithRemainingCards(removeFinished: true, out var removedCount, out _);
-                var removedText = removedCount > 0 ? $", {removedCount} bitmiş oyun sıradan çıkarıldı" : string.Empty;
-                IdleStatus.Text += $" {queuedCount} oyun sıraya eklendi{removedText}.";
+                var queuedCount = QueueGamesWithRemainingCards(out _);
+                IdleStatus.Text += $" {queuedCount} oyun sıraya eklendi.";
 
                 if (!_queueRunning && _idleQueue.Count > 0)
                 {
@@ -247,26 +243,9 @@ public sealed partial class MainWindow
     }
 
     /// <summary>Kalan kart düşüşü olan (kara listede olmayan) oyunları, kalan kart sayısı çoktan aza, sıraya ekler.</summary>
-    private int QueueGamesWithRemainingCards(bool removeFinished, out int removed, out int skippedBlacklisted)
+    private int QueueGamesWithRemainingCards(out int skippedBlacklisted)
     {
-        removed = 0;
         skippedBlacklisted = 0;
-
-        if (removeFinished && !_queueRunning)
-        {
-            var finishedIds = _ownedGames
-                .Where(game => game.RemainingCards == 0)
-                .Select(game => game.AppId)
-                .ToHashSet();
-            for (var i = _idleQueue.Count - 1; i >= 0; i--)
-            {
-                if (finishedIds.Contains(_idleQueue[i].AppId) && !_idleManager.IsRunning(_idleQueue[i].AppId))
-                {
-                    _idleQueue.RemoveAt(i);
-                    removed++;
-                }
-            }
-        }
 
         var existingIds = _idleQueue.Select(game => game.AppId).ToHashSet();
         var added = 0;
@@ -301,7 +280,7 @@ public sealed partial class MainWindow
             return;
         }
 
-        var added = QueueGamesWithRemainingCards(removeFinished: false, out _, out var skipped);
+        var added = QueueGamesWithRemainingCards(out var skipped);
         var skippedText = skipped > 0 ? $" {skipped} kara listedeki oyun eklenmedi." : string.Empty;
         IdleStatus.Text = added == 0
             ? LocalizationService.Instance.Format("queue.noRemainingGames", skippedText)

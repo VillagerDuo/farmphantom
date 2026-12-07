@@ -12,9 +12,9 @@ public sealed record SteamGame(
 {
     public string RemainingText => RemainingCards switch
     {
-        null => string.Empty,
-        0 => "kart kalmadı",
-        var count => $"{count} kart kaldı"
+        null => LocalizationService.Instance.Translate("games.cardInfoUnavailable"),
+        0 => LocalizationService.Instance.Translate("games.noCardsRemaining"),
+        var count => LocalizationService.Instance.Format("games.cardsRemaining", count)
     };
 
     /// <summary>Mağaza kapak görseli (460×215). Önce eski CDN, olmazsa yeni mağaza varlık adresi denenir.</summary>

@@ -25,6 +25,7 @@ public sealed partial class MainWindow : Window
     private readonly HashSet<uint> _blacklistedAppIds = [];
     private readonly HashSet<uint> _installedAppIds = [];
     private readonly HashSet<uint> _finishedThisRun = [];
+    private readonly HashSet<uint> _queueSessionAppIds = [];
     private readonly ObservableCollection<SteamGame> _idleQueue = [];
     private readonly IdleManager _idleManager;
     private CancellationTokenSource? _inventoryCancellation;
@@ -482,11 +483,13 @@ public sealed partial class MainWindow : Window
                 break;
             }
 
-            if (!StartIdle(next.AppId, next.Name))
+            if (!StartIdle(next.AppId, next.Name, runUntilStopped: true))
             {
                 _queueRunning = false;
                 break;
             }
+
+            _queueSessionAppIds.Add(next.AppId);
         }
 
         if (_queueRunning && _idleManager.Count == 0 && _recovering.Count == 0)
@@ -532,7 +535,8 @@ public sealed partial class MainWindow : Window
     /// <summary>Çalışan en eski oyunu bitmiş sayıp durdurur; sıradaki oyun yerine geçer.</summary>
     private void NextQueueButton_Click(object? sender, RoutedEventArgs e)
     {
-        var oldest = _idleManager.Sessions.FirstOrDefault(session => !session.Stopping && !session.RunUntilStopped);
+        var oldest = _idleManager.Sessions.FirstOrDefault(session =>
+            !session.Stopping && (!session.RunUntilStopped || _queueSessionAppIds.Contains(session.AppId)));
         if (oldest is null)
         {
             IdleStatus.Text = LocalizationService.Instance.Translate("queue.noQueueGameRunning");
@@ -587,7 +591,8 @@ public sealed partial class MainWindow : Window
     private void ClearQueueButton_Click(object? sender, RoutedEventArgs e)
     {
         _queueRunning = false;
-        foreach (var session in _idleManager.Sessions.Where(session => !session.RunUntilStopped))
+        foreach (var session in _idleManager.Sessions.Where(session =>
+                     !session.RunUntilStopped || _queueSessionAppIds.Contains(session.AppId)))
         {
             _idleManager.Stop(session.AppId);
         }
@@ -717,6 +722,7 @@ public sealed partial class MainWindow : Window
         var wasStopping = session.Stopping;
         AppLog.Info($"Idle süreci çıktı: {session.Name} ({session.AppId}), çıkış kodu {exitCode}{(wasStopping ? " (istenen durdurma)" : string.Empty)}{(string.IsNullOrEmpty(session.LastError) ? string.Empty : $", hata: {session.LastError}")}.");
         _idleManager.Remove(session);
+        _queueSessionAppIds.Remove(session.AppId);
 
         if (_idleManager.Count == 0)
         {

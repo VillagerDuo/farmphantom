@@ -1,5 +1,17 @@
 # Changelog
 
+## v15
+
+**Türkçe**
+
+- Kütüphane artık kart bilgisi olmayanlar dahil hesabın tüm oyunlarını gösterir.
+- Kuyrukta başlatılan oyunlar kart düşüşü bittiğinde durmaz ve yenilemede kuyruktan silinmez; sıradaki oyuna elle geçilebilir.
+
+**English**
+
+- The Library now shows all account games, including games without card-drop data.
+- Games started from the queue no longer stop when card drops end or disappear on refresh; advance manually with Next game.
+
 ## v14
 
 **Türkçe**

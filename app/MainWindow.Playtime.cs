@@ -146,6 +146,11 @@ public sealed partial class MainWindow
 
         foreach (var session in sessions)
         {
+            if (_queueRunning && _queueSessionAppIds.Contains(session.AppId))
+            {
+                _finishedThisRun.Add(session.AppId);
+            }
+
             _idleManager.Stop(session.AppId);
         }
 

@@ -330,6 +330,7 @@
               <StackPanel Grid.Row="0" Spacing="3">
                 <TextBlock Text="{local:Loc Key=queue.title}" Classes="h2" />
                 <TextBlock x:Name="QueueSummaryText" Text="{local:Loc Key=queue.summary}" Classes="hint" />
+                <TextBlock Text="{local:Loc Key=queue.afkHint}" Classes="hint" TextWrapping="Wrap" />
                 <CheckBox x:Name="AutoQueueCheckBox" IsChecked="False" IsCheckedChanged="SettingCheckChanged"
                           Content="{local:Loc Key=queue.auto}" />
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
