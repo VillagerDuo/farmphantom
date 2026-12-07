@@ -1,5 +1,15 @@
 # Changelog
 
+## v16
+
+**Türkçe**
+
+- Oyun Süresi oyun seçimi, ListBox seçimi yerine görünür checkbox'larla çalışacak şekilde düzeltildi; toplu seçme ve seçim temizleme de checkbox durumlarını günceller.
+
+**English**
+
+- Replaced Playtime ListBox selection with visible checkboxes; select-visible and clear-selection now update the same checkbox state.
+
 ## v15
 
 **Türkçe**

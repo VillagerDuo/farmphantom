@@ -1,13 +1,13 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using System.ComponentModel;
 
 namespace FarmPhantom;
 
 public sealed partial class MainWindow
 {
     private readonly HashSet<uint> _selectedPlaytimeAppIds = [];
-    private IReadOnlyList<SteamGame> _visiblePlaytimeGames = [];
-    private bool _restoringPlaytimeSelection;
+    private IReadOnlyList<PlaytimeGameChoice> _visiblePlaytimeGames = [];
 
     private void RefreshPlaytimePage()
     {
@@ -28,9 +28,11 @@ public sealed partial class MainWindow
                 || game.Name.Contains(searchText, StringComparison.CurrentCultureIgnoreCase)
                 || game.AppId.ToString().Contains(searchText, StringComparison.Ordinal))
             .OrderBy(game => game.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(game => new PlaytimeGameChoice(game, _selectedPlaytimeAppIds.Contains(game.AppId)))
             .ToArray();
 
-        RestorePlaytimeSelection();
+        PlaytimeGamesListBox.ItemsSource = _visiblePlaytimeGames;
+        UpdatePlaytimeSelectionControls();
         PlaytimeActiveGamesListBox.ItemsSource = _idleManager.Sessions;
         PlaytimeGamesSummaryText.Text = _playtimeGames.Count == 0
             ? LocalizationService.Instance.Translate("playtime.loadPrompt")
@@ -39,26 +41,6 @@ public sealed partial class MainWindow
             "playtime.activeSummary",
             _idleManager.Count,
             IdleManager.HardLimit);
-    }
-
-    private void RestorePlaytimeSelection()
-    {
-        _restoringPlaytimeSelection = true;
-        try
-        {
-            PlaytimeGamesListBox.ItemsSource = _visiblePlaytimeGames;
-            PlaytimeGamesListBox.SelectedItems?.Clear();
-            foreach (var game in _visiblePlaytimeGames.Where(game => _selectedPlaytimeAppIds.Contains(game.AppId)))
-            {
-                PlaytimeGamesListBox.SelectedItems?.Add(game);
-            }
-        }
-        finally
-        {
-            _restoringPlaytimeSelection = false;
-        }
-
-        UpdatePlaytimeSelectionControls();
     }
 
     private void UpdatePlaytimeSelectionControls()
@@ -74,21 +56,20 @@ public sealed partial class MainWindow
     private void PlaytimeSearchTextBox_TextChanged(object? sender, TextChangedEventArgs e) =>
         RefreshPlaytimePage();
 
-    private void PlaytimeGamesListBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
+    private void PlaytimeGameCheckBox_IsCheckedChanged(object? sender, RoutedEventArgs e)
     {
-        if (_restoringPlaytimeSelection)
+        if (sender is not CheckBox checkBox || checkBox.DataContext is not PlaytimeGameChoice choice)
         {
             return;
         }
 
-        foreach (var game in e.RemovedItems.OfType<SteamGame>())
+        if (checkBox.IsChecked == true)
         {
-            _selectedPlaytimeAppIds.Remove(game.AppId);
+            _selectedPlaytimeAppIds.Add(choice.Game.AppId);
         }
-
-        foreach (var game in e.AddedItems.OfType<SteamGame>())
+        else
         {
-            _selectedPlaytimeAppIds.Add(game.AppId);
+            _selectedPlaytimeAppIds.Remove(choice.Game.AppId);
         }
 
         UpdatePlaytimeSelectionControls();
@@ -96,14 +77,24 @@ public sealed partial class MainWindow
 
     private void PlaytimeSelectVisibleButton_Click(object? sender, RoutedEventArgs e)
     {
-        _selectedPlaytimeAppIds.UnionWith(_visiblePlaytimeGames.Select(game => game.AppId));
-        RestorePlaytimeSelection();
+        foreach (var choice in _visiblePlaytimeGames)
+        {
+            choice.IsSelected = true;
+            _selectedPlaytimeAppIds.Add(choice.Game.AppId);
+        }
+
+        UpdatePlaytimeSelectionControls();
     }
 
     private void PlaytimeClearSelectionButton_Click(object? sender, RoutedEventArgs e)
     {
         _selectedPlaytimeAppIds.Clear();
-        RestorePlaytimeSelection();
+        foreach (var choice in _visiblePlaytimeGames)
+        {
+            choice.IsSelected = false;
+        }
+
+        UpdatePlaytimeSelectionControls();
     }
 
     private void PlaytimeActiveGamesListBox_SelectionChanged(object? sender, SelectionChangedEventArgs e)
@@ -156,4 +147,39 @@ public sealed partial class MainWindow
 
         StopSelectedPlaytimeButton.IsEnabled = false;
     }
+}
+
+public sealed class PlaytimeGameChoice : INotifyPropertyChanged
+{
+    private bool _isSelected;
+
+    public PlaytimeGameChoice(SteamGame game, bool isSelected)
+    {
+        Game = game;
+        _isSelected = isSelected;
+    }
+
+    public SteamGame Game { get; }
+    public string Name => Game.Name;
+    public uint AppId => Game.AppId;
+    public string HeaderUrl => Game.HeaderUrl;
+    public string HeaderFallbackUrl => Game.HeaderFallbackUrl;
+    public bool IsInstalled => Game.IsInstalled;
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected == value)
+            {
+                return;
+            }
+
+            _isSelected = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
+        }
+    }
+
+    public event PropertyChangedEventHandler? PropertyChanged;
 }

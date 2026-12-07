@@ -413,21 +413,22 @@
                           Content="{local:Loc Key=playtime.clearSelection}" Click="PlaytimeClearSelectionButton_Click"
                           IsEnabled="False" />
                 </Grid>
-                <ListBox x:Name="PlaytimeGamesListBox" Grid.Row="3" SelectionMode="Toggle"
-                         SelectionChanged="PlaytimeGamesListBox_SelectionChanged">
+                <ListBox x:Name="PlaytimeGamesListBox" Grid.Row="3" SelectionMode="Single">
                   <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="local:SteamGame">
-                      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
-                        <Border Width="100" Height="48" CornerRadius="7" ClipToBounds="True"
+                    <DataTemplate x:DataType="local:PlaytimeGameChoice">
+                      <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="12">
+                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center"
+                                  IsCheckedChanged="PlaytimeGameCheckBox_IsCheckedChanged" />
+                        <Border Grid.Column="1" Width="100" Height="48" CornerRadius="7" ClipToBounds="True"
                                 Background="{DynamicResource RaisedBrush}">
                           <local:RemoteImage Url="{Binding HeaderUrl}" FallbackUrl="{Binding HeaderFallbackUrl}"
                                              DecodeWidth="200" Stretch="UniformToFill" />
                         </Border>
-                        <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                        <StackPanel Grid.Column="2" Spacing="3" VerticalAlignment="Center">
                           <TextBlock Text="{Binding Name}" Classes="body" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                           <TextBlock Text="{Binding AppId, StringFormat='App ID {0}'}" Classes="hint" />
                         </StackPanel>
-                        <Border Grid.Column="2" Classes="badge" Background="#10332A" IsVisible="{Binding IsInstalled}">
+                        <Border Grid.Column="3" Classes="badge" Background="#10332A" IsVisible="{Binding IsInstalled}">
                           <TextBlock Text="{local:Loc Key=games.installed}" FontSize="11" Foreground="{DynamicResource MintBrush}" />
                         </Border>
                       </Grid>
